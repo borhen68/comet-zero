@@ -969,6 +969,13 @@ async fn forward_file(
     } else {
         WebResourceResponseMsg::CancelLoad
     });
+    if !is_complete {
+        // What has arrived cannot answer the next request for this file.
+        response
+            .actual_response()
+            .aborted
+            .store(true, Ordering::Release);
+    }
     context
         .state
         .http_cache

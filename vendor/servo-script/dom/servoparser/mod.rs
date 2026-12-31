@@ -1259,8 +1259,16 @@ impl ParserContext {
         self.is_synthesized_document = true;
         parser.last_chunk_received.set(true);
         // Step 3. Populate with html/head/body given document.
-        let page = "<html><body></body></html>".into();
-        parser.push_string_input_chunk(page);
+        // [Comet Zero patch] A film stands in the middle of a black page, no larger than the
+        // window.
+        let page = if media_type == MediaType::Image {
+            "<html><body></body></html>"
+        } else {
+            "<html><head><style>html{background:#000}body{margin:0}\
+             video,audio{position:absolute;inset:0;margin:auto;max-width:100%;max-height:100%}\
+             </style></head><body></body></html>"
+        };
+        parser.push_string_input_chunk(page.into());
         parser.parse_sync(cx);
         // Step 2. Set document's mode to "no-quirks".
         parser.document.set_quirks_mode(ServoQuirksMode::NoQuirks);
@@ -1307,6 +1315,7 @@ impl ParserContext {
             );
             let video = DomRoot::downcast::<HTMLMediaElement>(video).unwrap();
             video.SetControls(cx, true);
+            video.SetAutoplay(cx, true);
             video.SetSrc(cx, USVString(self.url.to_string()));
             DomRoot::upcast::<Node>(video)
         };

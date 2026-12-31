@@ -17,6 +17,34 @@ pub struct RequestInterceptor {
     embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>,
 }
 
+/// [Comet Zero patch] Whether the player opens files of this kind (`comet-media`, `kinds.rs`).
+fn plays(kind: &str) -> bool {
+    matches!(
+        kind,
+        "video/mp4" |
+            "video/x-m4v" |
+            "video/quicktime" |
+            "video/webm" |
+            "video/x-matroska" |
+            "audio/mp4" |
+            "audio/x-m4a" |
+            "audio/m4a" |
+            "audio/webm" |
+            "audio/mpeg" |
+            "audio/mp3" |
+            "audio/aac" |
+            "audio/aacp" |
+            "audio/ogg" |
+            "audio/opus" |
+            "audio/wav" |
+            "audio/wave" |
+            "audio/x-wav" |
+            "audio/vnd.wave" |
+            "audio/flac" |
+            "audio/x-flac"
+    )
+}
+
 impl RequestInterceptor {
     pub fn new(embedder_proxy: GenericEmbedderProxy<NetToEmbedderMsg>) -> RequestInterceptor {
         RequestInterceptor { embedder_proxy }
@@ -44,8 +72,26 @@ impl RequestInterceptor {
             return None;
         }
         let is_download = Self::is_download(request, response);
-        if !is_download && !Self::is_pdf_page(request, response) {
-            return None;
+        let is_pdf = !is_download && Self::is_pdf_page(request, response);
+        if !is_download && !is_pdf {
+            if !Self::is_media_page(request, response) {
+                return None;
+            }
+            // The player in that page asks for the file itself, piece by piece, so nobody
+            // waits for this copy of it. The cache must not either.
+            response
+                .aborted
+                .store(true, std::sync::atomic::Ordering::Release);
+            let mut stand_in = response.clone();
+            stand_in.aborted = Default::default();
+            stand_in.headers.remove(http::header::CONTENT_LENGTH);
+            stand_in.headers.remove(http::header::CONTENT_ENCODING);
+            stand_in.body =
+                servo_arc::Arc::new(parking_lot::Mutex::new(ResponseBody::Done(Vec::new())));
+            return Some((
+                std::sync::mpsc::channel().0,
+                stand_in.to_filtered(ResponseType::Basic),
+            ));
         }
         let (sender, receiver) = std::sync::mpsc::channel();
         let head = embedder_traits::WebResourceResponse::new(request.current_url().into_url())
@@ -73,11 +119,7 @@ impl RequestInterceptor {
         if request.save_as.is_some() {
             return true;
         }
-        let is_navigation = matches!(
-            request.destination,
-            Destination::Document | Destination::IFrame | Destination::Frame
-        );
-        if !is_navigation ||
+        if !Self::is_navigation(request) ||
             !matches!(
                 request.current_url().scheme(),
                 "http" | "https" | "blob" | "data"
@@ -106,12 +148,29 @@ impl RequestInterceptor {
             .headers
             .get(CONTENT_TYPE)
             .and_then(|value| value.to_str().ok()?.parse::<mime::Mime>().ok())
-            .is_some_and(|mime| {
-                matches!(
-                    MimeClassifier::get_media_type(&mime),
-                    None | Some(MediaType::Font | MediaType::AudioVideo)
-                )
+            .is_some_and(|mime| match MimeClassifier::get_media_type(&mime) {
+                None | Some(MediaType::Font) => true,
+                Some(MediaType::AudioVideo) => !plays(mime.essence_str()),
+                Some(_) => false,
             })
+    }
+
+    fn is_navigation(request: &Request) -> bool {
+        matches!(
+            request.destination,
+            Destination::Document | Destination::IFrame | Destination::Frame
+        )
+    }
+
+    /// [Comet Zero patch] Whether a page or a frame is nothing but a film or a sound that the
+    /// player knows.
+    fn is_media_page(request: &Request, response: &Response) -> bool {
+        Self::is_navigation(request) &&
+            response
+                .headers
+                .get(http::header::CONTENT_TYPE)
+                .and_then(|value| value.to_str().ok()?.parse::<mime::Mime>().ok())
+                .is_some_and(|mime| plays(mime.essence_str()))
     }
 
     /// [Comet Zero patch] Whether a whole page, not only a frame in one, is a PDF.
