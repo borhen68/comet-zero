@@ -1,0 +1,110 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+exclude = ["vendor"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MPL-2.0"
+
+[workspace.lints.clippy]
+undocumented_unsafe_blocks = "deny"
+
+[workspace.dependencies]
+comet-engine = { path = "crates/comet-engine" }
+comet-shield = { path = "crates/comet-shield" }
+comet-store = { path = "crates/comet-store" }
+comet-engine-servo = { path = "crates/comet-engine-servo" }
+comet-media = { path = "crates/comet-media" }
+comet-pdf = { path = "crates/comet-pdf" }
+# Without `single-thread`, so that it can be built off the main thread.
+adblock = { version = "=0.14.0", default-features = false, features = ["embedded-domain-resolver", "full-regex-handling"] }
+hayro = "0.10"
+nucleo-matcher = "0.3"
+# 0.38 because Servo already links this version of SQLite, and only one can be linked.
+rusqlite = { version = "0.38", features = ["bundled"] }
+rfd = { version = "0.15", default-features = false, features = ["xdg-portal", "async-std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+time = { version = "0.3", features = ["local-offset", "formatting", "macros"] }
+encoding_rs = "0.8"
+ureq = { version = "3", default-features = false, features = ["rustls-no-provider", "platform-verifier"] }
+rustix = { version = "1.1", features = ["process"] }
+servo = { version = "=0.9.0", default-features = false, features = [
+    "aws-lc-rs",
+    # Not `bundled`: that pulls in Servo's stock resources, whose certificate
+    # error page offers a one-click TLS bypass. We ship our own instead.
+    "bundled_freetype",
+    "clipboard",
+    "js_jit",
+    "multiprocess",
+    "harfrust",
+    "brotli-compression-stream",
+    "subtlecrypto",
+    "webgl",
+] }
+cpal = "0.18"
+cursor-icon = "1.2"
+dirs = "6"
+dpi = "0.1"
+egui = { version = "0.38.1", features = ["default_fonts"] }
+egui-winit = { version = "0.38.1", default-features = false, features = ["clipboard", "links", "wayland", "x11"] }
+egui_glow = { version = "0.38.1", default-features = false, features = ["winit"] }
+env_logger = "0.11"
+euclid = "0.22"
+glow = "0.17"
+http = "1"
+keyboard-types = "0.8.3"
+landlock = "0.4.8"
+log = "0.4"
+# The versions that egui already brings along on a Mac.
+block2 = "0.6"
+objc2 = "0.6"
+objc2-app-kit = { version = "0.3", default-features = false, features = ["std", "block2", "NSApplication", "NSButton", "NSControl", "NSResponder", "NSView", "NSWindow", "NSWorkspace"] }
+objc2-foundation = { version = "0.3", default-features = false, features = ["std", "NSArray", "NSBundle", "NSDictionary", "NSError", "NSGeometry", "NSObject", "NSString", "NSURL"] }
+malloc_size_of = { version = "=0.9.0", package = "servo-malloc-size-of" }
+net = { version = "=0.9.0", package = "servo-net" }
+net_traits = { version = "=0.9.0", package = "servo-net-traits" }
+open = "5"
+servo-base = "=0.9.0"
+servo-media = "=0.9.0"
+servo-media-audio = "=0.9.0"
+servo-media-dummy = "=0.9.0"
+servo-media-player = "=0.9.0"
+servo-media-streams = "=0.9.0"
+servo-media-traits = "=0.9.0"
+servo-media-webrtc = "=0.9.0"
+raw-window-handle = "0.6"
+rustls = { version = "0.23", default-features = false, features = ["aws_lc_rs", "logging", "std", "tls12"] }
+url = "2.5"
+winit = "0.30.13"
+
+# Dependencies are optimised even in dev builds: Servo is unusable otherwise.
+[profile.dev.package."*"]
+opt-level = 2
+debug = false
+
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.release]
+lto = "thin"
+codegen-units = 4
+strip = "symbols"
+
+# Servo 0.9.0 plus a small patch that gives each workspace its own cookies and
+# storage. Every change is marked "[Comet Zero patch]"; see vendor/README.md.
+[patch.crates-io]
+servo = { path = "vendor/servo" }
+servo-constellation = { path = "vendor/servo-constellation" }
+servo-constellation-traits = { path = "vendor/servo-constellation-traits" }
+servo-net = { path = "vendor/servo-net" }
+servo-net-traits = { path = "vendor/servo-net-traits" }
+servo-script = { path = "vendor/servo-script" }
+servo-script-traits = { path = "vendor/servo-script-traits" }
+servo-script-bindings = { path = "vendor/servo-script-bindings" }
+servo-storage = { path = "vendor/servo-storage" }
+servo-layout = { path = "vendor/servo-layout" }
+stylo = { path = "vendor/stylo" }

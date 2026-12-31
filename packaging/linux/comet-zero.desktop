@@ -1,0 +1,17 @@
+[Desktop Entry]
+Type=Application
+Name=Comet Zero
+GenericName=Web Browser
+Comment=A calm, private, keyboard-first web browser
+Exec=comet-zero %U
+Icon=comet-zero
+Terminal=false
+Categories=Network;WebBrowser;
+MimeType=text/html;application/xhtml+xml;x-scheme-handler/http;x-scheme-handler/https;
+StartupNotify=true
+StartupWMClass=comet-zero
+Actions=private;
+
+[Desktop Action private]
+Name=New Private Window
+Exec=comet-zero --private

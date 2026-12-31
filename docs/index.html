@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comet Zero: a private web browser written in Rust</title>
+<meta name="description" content="An open-source web browser written in Rust on the Servo engine, with its own video player, PDF viewer and full-text history. No Chromium, no telemetry, no account.">
+<meta property="og:title" content="Comet Zero">
+<meta property="og:description" content="A fast, private web browser written in Rust. Not Chromium.">
+<meta property="og:image" content="images/hero.png">
+<link rel="icon" href="images/icon.png">
+<style>
+:root{--bg:#0f1516;--panel:#182021;--line:#263233;--text:#e9f0ef;--dim:#9db0ae;--accent:#5ad1c0;--ink:#06110f;color-scheme:dark}
+@media (prefers-color-scheme:light){:root{--bg:#f6f9f8;--panel:#fff;--line:#dbe5e3;--text:#122020;--dim:#526664;--accent:#0b7a6b;--ink:#fff;color-scheme:light}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 ui-sans-serif,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--accent)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 16px}
+@media(min-width:700px){.wrap{padding:0 32px}}
+nav{display:flex;align-items:center;gap:12px 24px;padding:20px 0;flex-wrap:wrap}
+nav b{display:flex;align-items:center;gap:10px;margin-right:auto;font-size:18px}
+nav img{width:28px;height:28px}
+nav a{color:var(--dim);text-decoration:none;padding:8px 0}
+nav a:hover{color:var(--text)}
+header{padding:56px 0 40px;max-width:820px}
+h1{font-size:clamp(38px,7vw,68px);line-height:1.05;letter-spacing:-.03em;margin:0 0 20px;font-weight:700;text-wrap:balance}
+header p{font-size:clamp(18px,2.4vw,21px);color:var(--dim);margin:0 0 28px;max-width:38em}
+.go{display:flex;flex-wrap:wrap;gap:12px}
+.button{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:12px;background:var(--accent);color:var(--ink);font-weight:650;text-decoration:none}
+.button.plain{background:none;border:1px solid var(--line);color:var(--text)}
+.button:hover{filter:brightness(1.08)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.shot{width:100%;height:auto;display:block;border-radius:14px;border:1px solid var(--line)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin:56px 0 12px}
+.stats div{background:var(--panel);padding:22px}
+.stats strong{display:block;font-size:32px;letter-spacing:-.02em;line-height:1.2;font-variant-numeric:tabular-nums}
+.stats span,.note{color:var(--dim);font-size:15px}
+section{padding:72px 0 0}
+h2{font-size:clamp(27px,4vw,38px);letter-spacing:-.02em;line-height:1.15;margin:0 0 12px;text-wrap:balance}
+h3{margin:0 0 6px;font-size:21px}
+.lead{color:var(--dim);max-width:42em;margin:0 0 32px}
+.row{display:grid;gap:20px 40px;align-items:center;margin:0 0 56px}
+.row p{margin:0;color:var(--dim)}
+@media(min-width:860px){.row{grid-template-columns:5fr 7fr}.row:nth-child(odd) .shot{order:-1}.row:nth-child(odd){grid-template-columns:7fr 5fr}}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;min-width:520px}
+td,th{text-align:left;padding:14px 16px 14px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--dim);font-size:15px}
+pre{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px;overflow-x:auto;font:15px/1.7 ui-monospace,SFMono-Regular,Menlo,monospace;margin:0}
+ul{padding-left:20px;margin:0}
+li{margin:0 0 10px}
+footer{border-top:1px solid var(--line);margin-top:80px;padding:28px 0 48px;color:var(--dim);font-size:15px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<nav><b><img src="images/icon.png" alt="">Comet Zero</b><a href="#features">Features</a><a href="#limits">Limits</a><a href="#build">Build</a><a href="https://github.com/borhen68/comet-zero">GitHub</a></nav>
+
+<header>
+<h1>A web browser that is not Chrome underneath.</h1>
+<p>Comet Zero is written in Rust on the independent Servo engine, with its own video player, PDF viewer and full-text history. It has no telemetry and no account.</p>
+<div class="go"><a class="button" href="https://github.com/borhen68/comet-zero">Get the source</a><a class="button plain" href="#features">See what it does</a></div>
+</header>
+
+<img class="shot" src="images/hero.png" alt="Comet Zero with a page open" width="2560" height="1600">
+
+<div class="stats">
+<div><strong>0.23 s</strong><span>from start to a finished window</span></div>
+<div><strong>0.25 s</strong><span>from start to the first page on screen</span></div>
+<div><strong>0.08 s</strong><span>to jump five minutes ahead in a film</span></div>
+<div><strong>0</strong><span>accounts, telemetry or trackers of our own</span></div>
+</div>
+<p class="note">Measured on an Apple M4 Pro, with the program in the file cache and a small local page.</p>
+
+<section id="features">
+<h2>Built for reading, searching and finding again</h2>
+<p class="lead">The usual parts are here: tab groups, bookmarks, downloads, private windows, themes. These are the ones you will not find elsewhere in this shape.</p>
+<div class="row"><div><h3>Time travel</h3><p>Search the full text of every page you have read. The index stays on your computer, has an off switch, and leaves out the sites you tell it to.</p></div><img class="shot" loading="lazy" src="images/time-travel.png" alt="Searching the text of pages read before" width="2560" height="1600"></div>
+<div class="row"><div><h3>Its own video player</h3><p>MP4, WebM and the streams that sites like YouTube send, decoded by open code and not by the system. Tabs stay silent until you click in them.</p></div><img class="shot" loading="lazy" src="images/video.png" alt="A video playing" width="2560" height="1600"></div>
+<div class="row"><div><h3>Command palette</h3><p>One box for tabs, history, bookmarks, actions and web search. Press Cmd K or Ctrl K.</p></div><img class="shot" loading="lazy" src="images/palette.png" alt="The command palette" width="2560" height="1600"></div>
+<div class="row"><div><h3>Split view</h3><p>Two to four pages side by side in one tab, with dividers you can drag.</p></div><img class="shot" loading="lazy" src="images/split.png" alt="Two pages side by side" width="2560" height="1600"></div>
+<div class="row"><div><h3>Privacy you can check</h3><p>Ads and trackers are blocked from the first start. The panel shows each request that was stopped, and the rule that stopped it.</p></div><img class="shot" loading="lazy" src="images/privacy.png" alt="The privacy panel" width="2560" height="1600"></div>
+<div class="row"><div><h3>Its own PDF viewer</h3><p>Written in Rust, with search, selection and zoom. Each file has a process of its own, so a bad one cannot take the browser down.</p></div><img class="shot" loading="lazy" src="images/pdf.png" alt="A PDF open in a tab" width="2560" height="1600"></div>
+</section>
+
+<section id="limits">
+<h2>What does not work yet</h2>
+<p class="lead">It is young software on a young engine, so read this before you rely on it.</p>
+<ul>
+<li><strong>Some video.</strong> AV1, HEVC and copy-protected films, such as Netflix, do not play. MP4 (H.264), WebM (VP8, VP9) and streams made of them do.</li>
+<li><strong>Extensions.</strong> There are none.</li>
+<li><strong>Video calls, camera, microphone and location.</strong> Pages cannot use them.</li>
+<li><strong>Passkeys and service workers.</strong> Sites that depend on them fail.</li>
+<li><strong>Some sites.</strong> Servo does not know all of CSS yet, so parts of a page can look wrong.</li>
+<li><strong>PDF links and forms.</strong> Files open, but links and form fields in them do nothing.</li>
+<li><strong>A sandbox on the Mac.</strong> Pages run in processes of their own, but only Linux confines them so far.</li>
+<li><strong>Automatic updates.</strong> You build a new version yourself. Only the filter lists update.</li>
+</ul>
+</section>
+
+<section id="build">
+<h2>Build it</h2>
+<p class="lead">The script checks what your Mac needs, builds the app and opens it. The first build compiles the whole engine, so it takes a while.</p>
+<pre>git clone https://github.com/borhen68/comet-zero
+cd comet-zero
+packaging/macos/build.sh</pre>
+<p class="note">For Linux, see the <a href="https://github.com/borhen68/comet-zero#install">README</a>.</p>
+</section>
+
+<footer>Open source under the MPL-2.0. The page engine is <a href="https://servo.org">Servo</a>, with our patches. Decoders by <a href="https://ffmpeg.org">FFmpeg</a>, filter lists by <a href="https://easylist.to">EasyList</a>.</footer>
+</div>
+</body>
+</html>

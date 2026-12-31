@@ -1,0 +1,27 @@
+[package]
+name = "comet-media"
+description = "Video and sound for Comet Zero, on open-source decoders"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+links = "comet_media_native"
+
+[lints]
+workspace = true
+
+[target.'cfg(unix)'.dependencies]
+cpal.workspace = true
+log.workspace = true
+malloc_size_of.workspace = true
+servo-base.workspace = true
+servo-media.workspace = true
+servo-media-audio.workspace = true
+servo-media-dummy.workspace = true
+servo-media-player.workspace = true
+servo-media-streams.workspace = true
+servo-media-traits.workspace = true
+servo-media-webrtc.workspace = true
+
+[build-dependencies]
+cc = "1"

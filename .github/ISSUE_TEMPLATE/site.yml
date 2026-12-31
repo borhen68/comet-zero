@@ -1,0 +1,23 @@
+name: A site looks wrong or does not work
+description: The most useful report there is
+labels: [site]
+body:
+  - type: input
+    id: address
+    attributes:
+      label: Address
+      placeholder: https://
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      description: Say what you see and what you expected. A screenshot helps a lot.
+    validations:
+      required: true
+  - type: input
+    id: system
+    attributes:
+      label: Your system
+      placeholder: macOS 15 on an M3, or Ubuntu 24.04

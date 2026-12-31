@@ -1,0 +1,17 @@
+[package]
+name = "comet-engine"
+description = "Engine-neutral interface between Comet Zero and a web engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+cursor-icon.workspace = true
+dpi.workspace = true
+glow.workspace = true
+keyboard-types.workspace = true
+url.workspace = true
