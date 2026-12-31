@@ -240,14 +240,15 @@ impl Document {
             self.news.push_back(Event::Refused(Refusal::Damaged));
             return;
         }
-        let mut waiting = std::mem::take(&mut self.waiting);
-        if waiting.len() == 1
-            && let Some(guilty) = waiting.pop()
-        {
-            self.news.push_back(Event::Failed(guilty.request));
-        }
-        for waiting in waiting.into_iter().rev() {
-            self.again.push_front(waiting.request);
+        let waiting = std::mem::take(&mut self.waiting);
+        let is_alone = waiting.len() == 1;
+        for Waiting { request, since, .. } in waiting {
+            // Each has a thread to itself, so no other question made it late.
+            if is_alone || since.elapsed() >= PATIENCE {
+                self.news.push_back(Event::Failed(request));
+            } else {
+                self.again.push_back(request);
+            }
         }
         self.start_worker();
     }

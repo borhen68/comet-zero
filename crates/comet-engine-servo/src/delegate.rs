@@ -7,8 +7,8 @@ use std::sync::mpsc::Receiver;
 use std::time::{Duration, Instant};
 
 use comet_engine::{
-    Arriving, Choice, Download, Edit, Prompt, PromptId, Request, RequestKind, RequestPolicy,
-    SOURCE_SCHEME, ViewEvent, ViewId,
+    Arriving, Choice, Download, Edit, LoadStatus, Prompt, PromptId, Request, RequestKind,
+    RequestPolicy, SOURCE_SCHEME, ViewEvent, ViewId,
 };
 use servo::{
     AuthenticationRequest, ContextMenuAction, ContextMenuElementInformationFlags as MenuFlags,
@@ -175,7 +175,16 @@ impl WebViewDelegate for ViewDelegate {
         response: WebResourceResponse,
         body: Receiver<WebResourceResponseMsg>,
     ) {
-        self.push(ViewEvent::Pdf(self.arriving(&view, response, body)));
+        let file = ViewEvent::Pdf(self.arriving(&view, response, body));
+        // It is sent before the empty page that stands in for it. They take
+        // different ways, though, and Servo may have handed over the page first.
+        let mut events = self.shared.events.borrow_mut();
+        let is_page = |(view, event): &(ViewId, ViewEvent)| {
+            *view == self.id
+                && matches!(event, ViewEvent::LoadStatusChanged(LoadStatus::HeadParsed))
+        };
+        let at = events.iter().position(is_page).unwrap_or(events.len());
+        events.insert(at, (self.id, file));
     }
 
     fn request_navigation(&self, view: WebView, request: NavigationRequest) {
